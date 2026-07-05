@@ -1,0 +1,69 @@
+{
+  "id": "09-the-great-hall",
+  "n": 9,
+  "title": "The Great Hall",
+  "xp": 180,
+  "teaches": "add_subdirectory() — each component owns its own CMakeLists.txt",
+  "story": "The forge has outgrown a single room. The Great Hall has wings now: the forge wing crafts the core library, the app wing assembles the torch. In a well-run hall, each wing keeps its OWN blueprint, and the master blueprint merely names the wings.",
+  "goal": "Split the build across three CMakeLists.txt files: the ROOT one only declares the project and add_subdirectory()s the wings; forge/CMakeLists.txt defines the `forge_core` library (PUBLIC include dir); app/CMakeLists.txt defines `torch` and links forge_core. No add_library/add_executable in the root file.",
+  "docs": [
+    "add_subdirectory(<dir>)  — enters <dir>/CMakeLists.txt as part of this build",
+    "Targets are GLOBAL: app/ can link forge_core even though it's defined in forge/",
+    "Paths in each CMakeLists.txt are relative to ITS own directory",
+    "Order matters for add_subdirectory: define providers before consumers"
+  ],
+  "hints": [
+    "Root file: just the version, project(), add_subdirectory(forge), add_subdirectory(app) — in that order, since app consumes what forge defines.",
+    "forge/CMakeLists.txt sees paths relative to forge/: add_library(forge_core src/anvil.cpp) and target_include_directories(forge_core PUBLIC include).",
+    "app/CMakeLists.txt: add_executable(torch main.cpp) and target_link_libraries(torch PRIVATE forge_core). Target names cross directory lines — the PUBLIC include from the forge wing arrives through the link, exactly like level 4."
+  ],
+  "lesson": "Scaling CMake is delegation: the root file orchestrates, each component describes itself, and target_link_libraries stitches the pieces together across directories. A new component = one folder + one small CMakeLists + one add_subdirectory line. This is the shape of virtually every serious CMake codebase.",
+  "checks": [
+    {
+      "type": "match",
+      "file": "CMakeLists.txt",
+      "pattern": "add_subdirectory\\s*\\(\\s*forge\\s*\\)",
+      "label": "Root blueprint enters the forge wing",
+      "message": "add_subdirectory(forge) in the root CMakeLists.txt"
+    },
+    {
+      "type": "match",
+      "file": "CMakeLists.txt",
+      "pattern": "add_subdirectory\\s*\\(\\s*app\\s*\\)",
+      "label": "Root blueprint enters the app wing",
+      "message": "add_subdirectory(app) in the root CMakeLists.txt"
+    },
+    {
+      "type": "forbid",
+      "file": "CMakeLists.txt",
+      "pattern": "add_(executable|library)\\s*\\(",
+      "label": "Root blueprint defines no targets itself",
+      "message": "The root file orchestrates; the wings define their own targets in their own CMakeLists.txt.",
+      "teach": "Keep the root file thin: project setup + add_subdirectory calls. Each component describes itself."
+    },
+    {
+      "type": "target_exists",
+      "name": "forge_core",
+      "kind": "LIBRARY",
+      "label": "The forge wing provides `forge_core`"
+    },
+    {
+      "type": "target_links",
+      "target": "torch",
+      "dep": "forge_core",
+      "label": "`torch` links `forge_core` across wings"
+    },
+    {
+      "type": "target_includes",
+      "target": "torch",
+      "needle": "forge/include",
+      "label": "forge_core's PUBLIC headers reach torch through the link"
+    },
+    {
+      "type": "run",
+      "target": "torch",
+      "expect": ["The anvil rings across the great hall!"],
+      "label": "The anvil rings"
+    }
+  ]
+}

@@ -1,0 +1,62 @@
+{
+  "id": "04-public-works",
+  "n": 4,
+  "title": "Public Works",
+  "xp": 150,
+  "teaches": "target_include_directories(PUBLIC) — usage requirements travel with the target",
+  "story": "The furnace library has grown up: its headers now live in their own furnace/include directory, the way real libraries ship. The torch's sources can no longer find them. The old master's parchment reads: 'Do not tell the WORLD where the headers are. Tell the TARGET — and let the target tell its friends.'",
+  "goal": "Build the library `furnace` from furnace/src/heat.cpp and declare its include directory ON THE TARGET with target_include_directories(furnace PUBLIC furnace/include). Link `torch` against it — torch must get the headers transitively, without you touching torch's include paths. The global include_directories() command is forbidden.",
+  "docs": [
+    "target_include_directories(<t> PUBLIC <dir>)  — attach an include dir to a target",
+    "PUBLIC    = needed by <t>'s own sources AND by anyone linking <t>",
+    "PRIVATE   = only <t>'s own sources need it",
+    "INTERFACE = only consumers need it (e.g. header-only libs)"
+  ],
+  "hints": [
+    "heat.cpp includes \"furnace/heat.h\", and main.cpp includes it too. Both the library's own sources AND its consumer need furnace/include — that's the textbook definition of PUBLIC.",
+    "target_include_directories(furnace PUBLIC furnace/include). Now torch inherits that path the moment you link: target_link_libraries(torch PRIVATE furnace). No torch-side include setup at all.",
+    "This is 'usage requirements': a target carries everything needed to USE it. Consumers just link — no README full of 'add these paths' instructions. This idea is the heart of modern CMake."
+  ],
+  "lesson": "PUBLIC properties on a target propagate to whoever links it — includes, defines, flags, even other libraries. The dependency edge you declare with target_link_libraries is a delivery pipe for usage requirements. Old-style include_directories() sets a directory-global variable that leaks everywhere and documents nothing.",
+  "checks": [
+    {
+      "type": "forbid",
+      "pattern": "(?<!target_)include_directories\\s*\\(",
+      "label": "No global include_directories()",
+      "message": "That command pollutes every target in the directory. Attach the path to the furnace target instead.",
+      "teach": "Directory-scoped commands (include_directories, add_definitions, link_libraries) are legacy CMake. Their target_* replacements say WHO needs WHAT."
+    },
+    {
+      "type": "forbid",
+      "pattern": "target_include_directories\\s*\\(\\s*torch",
+      "label": "torch's include path is NOT set by hand",
+      "message": "torch must receive furnace's headers transitively, through the link. Delete the torch include line and put PUBLIC on the furnace side.",
+      "teach": "If a consumer needs manual include paths, the library forgot to declare its usage requirements."
+    },
+    {
+      "type": "match",
+      "pattern": "target_include_directories\\s*\\(\\s*furnace\\s+PUBLIC",
+      "label": "furnace declares its include dir PUBLIC",
+      "message": "target_include_directories(furnace PUBLIC furnace/include)"
+    },
+    {
+      "type": "target_links",
+      "target": "torch",
+      "dep": "furnace",
+      "label": "`torch` links `furnace`"
+    },
+    {
+      "type": "target_includes",
+      "target": "torch",
+      "needle": "furnace/include",
+      "label": "torch inherits furnace/include transitively",
+      "teach": "PUBLIC include dirs ride along the target_link_libraries edge."
+    },
+    {
+      "type": "run",
+      "target": "torch",
+      "expect": ["The furnace burns at 1200 degrees"],
+      "label": "`torch` runs at full heat"
+    }
+  ]
+}

@@ -1,0 +1,47 @@
+{
+  "id": "06-standard-issue",
+  "n": 6,
+  "title": "Standard Issue",
+  "xp": 130,
+  "teaches": "target_compile_features() — declare the standard on the target, not globally",
+  "story": "A traveling smith left you mithril source code — it uses C++23 sorcery (std::println and concepts) and refuses to melt in the default flame. The old master's parchment: 'Do not shout flags at the whole forge. Whisper the REQUIREMENT to the target, and let CMake pick the flag.'",
+  "goal": "Make src/main.cpp compile by requiring C++23 on the `torch` target with target_compile_features. Setting CMAKE_CXX_STANDARD or CMAKE_CXX_FLAGS is forbidden.",
+  "docs": [
+    "target_compile_features(<t> PRIVATE cxx_std_23)  — <t> needs C++23 to compile",
+    "PRIVATE: only <t>'s sources need it. PUBLIC: consumers compile with it too",
+    "CMake translates the feature into the right flag for ANY compiler (-std=c++23, /std:c++latest, ...)"
+  ],
+  "hints": [
+    "The build error mentions std::println / concepts. The code needs C++23; the compiler defaults to something older.",
+    "target_compile_features(torch PRIVATE cxx_std_23). It's a REQUIREMENT, not a flag: CMake picks -std=c++23 for GCC, something else for MSVC, and errors early if the compiler can't do it at all.",
+    "Why not set(CMAKE_CXX_STANDARD 23)? That's a global variable: it only affects targets defined after it, silently skips imported/external targets, and hides the requirement from consumers. Feature on the target = the requirement travels with the target."
+  ],
+  "lesson": "Compiler flags are HOW; compile features are WHAT. Declaring cxx_std_23 on the target is portable across compilers, is checked at configure time, and (when PUBLIC) propagates to consumers like every other usage requirement. Global CMAKE_CXX_FLAGS surgery is the #1 source of 'works on my machine' builds.",
+  "checks": [
+    {
+      "type": "forbid",
+      "pattern": "CMAKE_CXX_FLAGS|set\\s*\\(\\s*CMAKE_CXX_STANDARD",
+      "label": "No global flag or standard variables",
+      "message": "Whisper to the target instead: target_compile_features(torch PRIVATE cxx_std_23).",
+      "teach": "Global variables affect targets you don't own and vanish from the target's interface. Requirements belong on targets."
+    },
+    {
+      "type": "match",
+      "pattern": "target_compile_features\\s*\\(\\s*torch\\s+(PRIVATE|PUBLIC|INTERFACE)\\s+cxx_std_2[36]",
+      "label": "torch declares cxx_std_23 as a compile feature",
+      "message": "target_compile_features(torch PRIVATE cxx_std_23)"
+    },
+    {
+      "type": "std_at_least",
+      "target": "torch",
+      "min": 23,
+      "label": "torch really compiles as C++23 (verified via File API)"
+    },
+    {
+      "type": "run",
+      "target": "torch",
+      "expect": ["Smelting mithril at 5000 degrees — the standard holds."],
+      "label": "The mithril melts"
+    }
+  ]
+}

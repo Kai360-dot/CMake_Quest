@@ -1,0 +1,47 @@
+{
+  "id": "07-threads-of-fate",
+  "n": 7,
+  "title": "Threads of Fate",
+  "xp": 150,
+  "teaches": "find_package() · IMPORTED targets (Namespace::Target)",
+  "story": "Four ghost smiths offer to hammer in parallel — if you can bind their threads. Threading is a SYSTEM dependency: on some platforms it needs -pthread, on others a library, on others nothing. The old master: 'Never hardcode another platform's flags. Ask CMake to FIND the dependency, and link the target it gives you.'",
+  "goal": "main.cpp spawns std::thread workers. Use find_package(Threads REQUIRED) and link the imported target Threads::Threads into torch.",
+  "docs": [
+    "find_package(Threads REQUIRED)               — locate the platform's thread support",
+    "target_link_libraries(torch PRIVATE Threads::Threads)",
+    "Namespace::Target is an IMPORTED target: it carries the right flags/libs for THIS platform"
+  ],
+  "hints": [
+    "Two lines: find_package(Threads REQUIRED), then link Threads::Threads into torch like any other target.",
+    "The :: matters. Threads::Threads is a target with usage requirements baked in (maybe -pthread, maybe nothing). If you typo an imported target's name, CMake errors at configure time — a plain '-lpthread' typo would fail much later, at link time on someone else's machine.",
+    "REQUIRED makes configure fail fast with a clear message if the dependency is missing — far better than a cryptic linker error minutes later. This same pattern scales to real deps: find_package(fmt), fmt::fmt; find_package(OpenSSL), OpenSSL::SSL…"
+  ],
+  "lesson": "Third-party and system dependencies enter modern CMake as IMPORTED TARGETS via find_package. You link Namespace::Target and inherit everything: include dirs, compile flags, link flags, transitive deps — exactly like your own targets from level 4. One mental model for all dependencies.",
+  "checks": [
+    {
+      "type": "match",
+      "pattern": "find_package\\s*\\(\\s*Threads\\s+REQUIRED",
+      "label": "find_package(Threads REQUIRED)",
+      "message": "Ask CMake to locate thread support: find_package(Threads REQUIRED)."
+    },
+    {
+      "type": "match",
+      "pattern": "target_link_libraries\\s*\\([^)]*Threads::Threads",
+      "label": "torch links the imported target Threads::Threads",
+      "message": "Link the imported target: target_link_libraries(torch PRIVATE Threads::Threads).",
+      "teach": "Imported targets carry platform-correct flags. Hardcoding -lpthread breaks on other systems."
+    },
+    {
+      "type": "forbid",
+      "pattern": "-l\\s*pthread|-pthread",
+      "label": "No hardcoded pthread flags",
+      "message": "Let Threads::Threads decide what this platform needs."
+    },
+    {
+      "type": "run",
+      "target": "torch",
+      "expect": ["4 ghost smiths struck in harmony"],
+      "label": "The ghost smiths hammer in parallel"
+    }
+  ]
+}

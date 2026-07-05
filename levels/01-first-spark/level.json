@@ -1,0 +1,49 @@
+{
+  "id": "01-first-spark",
+  "n": 1,
+  "title": "First Spark",
+  "xp": 100,
+  "teaches": "cmake_minimum_required · project() · add_executable()",
+  "story": "The forge is pitch dark. On the anvil lies a single torch and a scrap of parchment: 'Every build begins with three declarations. Nothing more, nothing less.' — the old master's handwriting.",
+  "goal": "Write a CMakeLists.txt that builds the executable target `torch` from src/main.cpp. Declare a minimum CMake version of at least 3.16 and give the project a name.",
+  "docs": [
+    "cmake_minimum_required(VERSION <ver>)   — the oldest CMake your project supports",
+    "project(<name> LANGUAGES CXX)           — names the project, enables C++",
+    "add_executable(<target> <sources...>)   — creates an executable TARGET"
+  ],
+  "hints": [
+    "A CMakeLists.txt is read top to bottom. The very first line should be cmake_minimum_required(VERSION 3.16) — CMake refuses to guess how old your script is.",
+    "Next, project(Buildhalla LANGUAGES CXX). Naming the language explicitly skips probing for a C compiler you don't need.",
+    "Finally: add_executable(torch src/main.cpp). In modern CMake everything revolves around TARGETS — this line creates your first one."
+  ],
+  "lesson": "Targets are the atoms of modern CMake. You didn't set a single compiler flag or output path — you declared WHAT exists (an executable named `torch` made from main.cpp) and CMake derived HOW to build it. Every level from here on builds on targets.",
+  "checks": [
+    {
+      "type": "match",
+      "pattern": "cmake_minimum_required\\s*\\(\\s*VERSION\\s+(3\\.(1[6-9]|[2-9][0-9])|[4-9]\\.?)",
+      "label": "Declares cmake_minimum_required(VERSION 3.16) or newer",
+      "message": "Start the file with cmake_minimum_required(VERSION 3.16) (or any newer version).",
+      "teach": "This line also controls CMake's compatibility behavior (policies) — old scripts keep working, new scripts get modern defaults."
+    },
+    {
+      "type": "match",
+      "pattern": "project\\s*\\(\\s*\\w+",
+      "label": "Declares a project() with a name",
+      "message": "Add project(<SomeName> LANGUAGES CXX) right after the version line.",
+      "teach": "project() sets up the toolchain. Without it, CMake doesn't even look for a compiler."
+    },
+    {
+      "type": "target_exists",
+      "name": "torch",
+      "kind": "EXECUTABLE",
+      "label": "An executable target named `torch` exists",
+      "teach": "add_executable(torch src/main.cpp) creates the target."
+    },
+    {
+      "type": "run",
+      "target": "torch",
+      "expect": ["The forge ignites"],
+      "label": "`torch` runs and lights the forge"
+    }
+  ]
+}

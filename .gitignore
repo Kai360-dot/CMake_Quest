@@ -216,3 +216,8 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# CMake Quest runtime state (player workspaces, build dirs, progress)
+workspace/
+.cq-build*/
+.progress.json

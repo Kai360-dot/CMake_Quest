@@ -1,0 +1,33 @@
+{
+  "id": "02-feed-the-flame",
+  "n": 2,
+  "title": "Feed the Flame (the GLOB trap)",
+  "xp": 100,
+  "teaches": "list sources explicitly — never file(GLOB)",
+  "story": "The flame needs fuel: a second source file, sparks.cpp. But beware — the old master's apprentice left dragon_wip.cpp half-finished in the same directory. It does not compile. Legend says lazy smiths who scoop up whole directories with file(GLOB) get burned by exactly this.",
+  "goal": "Extend the `torch` executable so it also compiles src/sparks.cpp. Do NOT add src/dragon_wip.cpp — and do NOT use file(GLOB). List every source by name.",
+  "docs": [
+    "add_executable(<target> <src1> <src2> ...)  — list each source explicitly"
+  ],
+  "hints": [
+    "add_executable() takes any number of sources: add_executable(torch src/main.cpp src/sparks.cpp).",
+    "Tempted by file(GLOB SRC src/*.cpp)? Try it — dragon_wip.cpp will torch your build. That's the lesson: GLOB grabs whatever happens to be lying around, and CMake can't even see files added after configure time.",
+    "The fix is boring and correct: name main.cpp and sparks.cpp explicitly, and leave the dragon out of it."
+  ],
+  "lesson": "file(GLOB) is the most famous CMake anti-pattern: it silently includes stray files (like a broken WIP file) and silently MISSES new files, because globbing happens at configure time, not build time. Explicitly listed sources are self-documenting and always correct. Adding a file to the list IS your code review trail.",
+  "checks": [
+    {
+      "type": "forbid",
+      "pattern": "file\\s*\\(\\s*GLOB",
+      "label": "No file(GLOB) — sources are listed explicitly",
+      "message": "The dragon got into your build, didn't it? List sources by name instead.",
+      "teach": "GLOB runs at configure time: new files are invisible until you rerun cmake, and stray files sneak in. Modern CMake style: always list sources."
+    },
+    {
+      "type": "run",
+      "target": "torch",
+      "expect": ["The forge roars with 3 sparks!"],
+      "label": "`torch` links sparks.cpp and roars"
+    }
+  ]
+}

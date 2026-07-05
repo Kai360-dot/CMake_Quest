@@ -1,0 +1,68 @@
+{
+  "id": "08-choose-your-path",
+  "n": 8,
+  "title": "Choose Your Path",
+  "xp": 160,
+  "teaches": "option() · target_compile_definitions() · generator expressions",
+  "story": "Two doors in the forge cellar. Behind one, the Chronicle of Lore — ancient wisdom compiled into the torch itself. Some smiths want it; some want a lean torch. The old master: 'Do not fork the blueprint. One blueprint, one switch — let the BUILDER choose.'",
+  "goal": "Add an option WITH_LORE (default OFF). When a builder configures with -DWITH_LORE=ON, torch must be compiled with the WITH_LORE preprocessor definition and recite the lore; with it OFF, the lore must not exist in the binary. The game builds BOTH variants to verify.",
+  "docs": [
+    "option(WITH_LORE \"Compile the chronicle in\" OFF)   — a user-facing ON/OFF cache switch",
+    "target_compile_definitions(torch PRIVATE $<$<BOOL:${WITH_LORE}>:WITH_LORE>)",
+    "$<condition:value> is a GENERATOR EXPRESSION — evaluated per-target at generate time",
+    "(an if(WITH_LORE) block around a plain target_compile_definitions works too)"
+  ],
+  "hints": [
+    "First line of defense: option(WITH_LORE \"Bake the chronicle into the torch\" OFF). This creates a cache variable users set with -DWITH_LORE=ON — never hardcode set(WITH_LORE ON), that defeats the switch.",
+    "Simplest wiring: if(WITH_LORE) target_compile_definitions(torch PRIVATE WITH_LORE) endif(). It must be PRIVATE — only torch's own sources check the #ifdef.",
+    "The one-liner pros use: target_compile_definitions(torch PRIVATE $<$<BOOL:${WITH_LORE}>:WITH_LORE>). The generator expression $<$<BOOL:x>:y> expands to y when x is truthy and to nothing otherwise. Generator expressions shine where if() can't reach — per-config logic like $<$<CONFIG:Debug>:...> works in ONE multi-config build where if(CMAKE_BUILD_TYPE...) is simply wrong."
+  ],
+  "lesson": "One CMakeLists, many builds: option() exposes the switch, target_compile_definitions carries it to the code, and generator expressions let a single target description adapt per configuration. The game just proved your build is honest by configuring it twice — with the lore and without.",
+  "checks": [
+    {
+      "type": "match",
+      "pattern": "option\\s*\\(\\s*WITH_LORE",
+      "label": "Declares option(WITH_LORE ...)",
+      "message": "option(WITH_LORE \"...\" OFF) — a documented, user-settable switch."
+    },
+    {
+      "type": "forbid",
+      "pattern": "set\\s*\\(\\s*WITH_LORE",
+      "label": "The switch is not hardcoded with set()",
+      "message": "set(WITH_LORE ...) would overrule the builder. option() declares the default; the builder decides."
+    },
+    {
+      "type": "match",
+      "pattern": "target_compile_definitions\\s*\\(\\s*torch\\s+PRIVATE",
+      "label": "Definition is attached to the target (PRIVATE)",
+      "message": "target_compile_definitions(torch PRIVATE ...) — not add_definitions(), not global."
+    },
+    {
+      "type": "variant",
+      "label": "-DWITH_LORE=ON",
+      "cache": { "WITH_LORE": "ON" },
+      "checks": [
+        {
+          "type": "run",
+          "target": "torch",
+          "expect": ["The forge stands ready.", "Lore: the first flame was compiled by hand."],
+          "label": "torch recites the lore"
+        }
+      ]
+    },
+    {
+      "type": "variant",
+      "label": "-DWITH_LORE=OFF",
+      "cache": { "WITH_LORE": "OFF" },
+      "checks": [
+        {
+          "type": "run",
+          "target": "torch",
+          "expect": ["The forge stands ready."],
+          "expect_not": ["Lore:"],
+          "label": "torch stays lean — no lore compiled in"
+        }
+      ]
+    }
+  ]
+}

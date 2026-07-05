@@ -1,0 +1,58 @@
+{
+  "id": "05-guild-secrets",
+  "n": 5,
+  "title": "Guild Secrets",
+  "xp": 150,
+  "teaches": "PRIVATE dependencies — implementation details must not leak to consumers",
+  "story": "The Ciphersmiths' Guild will sell you their `cipher` library, but their rune tables (`secret` library) are guild property. The contract is strict: apps may use cipher, but the secret runes must NEVER appear on an app's include path. The guild inspector WILL check.",
+  "goal": "Wire up three targets: `secret` (secret/src/runes.cpp), `cipher` (cipher/src/cipher.cpp, which uses secret internally), and the app `torch`. Choose link scopes so that torch can use cipher — but secret's headers do NOT propagate to torch.",
+  "docs": [
+    "target_link_libraries(cipher PRIVATE secret)  — cipher uses secret, consumers don't see it",
+    "target_link_libraries(cipher PUBLIC  secret)  — would leak secret to every consumer",
+    "Rule of thumb: does <dep> appear in MY public headers? PUBLIC. Only in my .cpp files? PRIVATE."
+  ],
+  "hints": [
+    "Each library declares its own include dir. secret's headers are needed by cipher's .cpp files — so from cipher's point of view, is secret PUBLIC or PRIVATE?",
+    "Look at cipher/include/cipher/cipher.h: it does NOT mention secret at all. secret is purely an implementation detail of cipher.cpp → target_link_libraries(cipher PRIVATE secret).",
+    "Full wiring: secret gets `target_include_directories(secret PUBLIC secret/include)` (cipher must find its headers), cipher gets its own PUBLIC include + PRIVATE link to secret, torch just links cipher. The game inspects torch's actual compile flags to make sure no secret leaked."
+  ],
+  "lesson": "PRIVATE vs PUBLIC linking is dependency hygiene. A PUBLIC dep becomes part of your interface: consumers inherit its headers, recompile when it changes, and can accidentally depend on it. Keep deps PRIVATE unless your public headers expose them — your consumers' build times and sanity depend on it. (The game verified this with CMake's File API: torch's real include path contains cipher/include but not secret/include.)",
+  "checks": [
+    {
+      "type": "forbid",
+      "pattern": "(?<!target_)include_directories\\s*\\(",
+      "label": "No global include_directories()"
+    },
+    {
+      "type": "forbid",
+      "pattern": "target_(include_directories|link_libraries)\\s*\\(\\s*torch\\s+\\w*\\s*secret",
+      "label": "torch never touches `secret` directly",
+      "message": "The app must not know the guild's secrets exist. Only cipher may link secret."
+    },
+    {
+      "type": "target_links",
+      "target": "torch",
+      "dep": "cipher",
+      "label": "`torch` links `cipher`"
+    },
+    {
+      "type": "target_includes",
+      "target": "torch",
+      "needle": "cipher/include",
+      "label": "torch sees cipher's public headers"
+    },
+    {
+      "type": "target_not_includes",
+      "target": "torch",
+      "needle": "secret/include",
+      "label": "GUILD INSPECTION: secret's headers do NOT leak to torch",
+      "teach": "If this fails, cipher linked secret with PUBLIC. PUBLIC means 'part of my interface' — and secret is not."
+    },
+    {
+      "type": "run",
+      "target": "torch",
+      "expect": ["The rune translates to: BUILD"],
+      "label": "`torch` decodes the guild rune"
+    }
+  ]
+}

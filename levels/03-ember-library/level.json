@@ -1,0 +1,48 @@
+{
+  "id": "03-ember-library",
+  "n": 3,
+  "title": "The Ember Library",
+  "xp": 120,
+  "teaches": "add_library() · target_link_libraries() with a scope keyword",
+  "story": "One torch is not a forge. The ember-tending code will be reused by every artifact you ever build — it deserves to be a LIBRARY, linked into the torch rather than compiled into it by hand.",
+  "goal": "Create a library target `ember` from src/ember.cpp, then link it into `torch` with target_link_libraries — always with an explicit scope keyword (PRIVATE here: torch uses ember internally and exposes nothing).",
+  "docs": [
+    "add_library(<target> <sources...>)                — creates a library TARGET",
+    "target_link_libraries(<t> PRIVATE <dep>)          — declares a dependency between targets",
+    "PRIVATE = only <t> needs it. PUBLIC = <t> and everyone who links <t>."
+  ],
+  "hints": [
+    "Two new lines: add_library(ember src/ember.cpp) and target_link_libraries(torch PRIVATE ember).",
+    "Order in the file doesn't matter for linking, but both targets must be declared. Keep ember.cpp OUT of add_executable — that's the point of the library.",
+    "Why PRIVATE? torch is an executable; nothing links against it, so its dependencies are implementation details. Always write the keyword — bare target_link_libraries(a b) is legacy syntax with surprising semantics."
+  ],
+  "lesson": "Libraries in modern CMake are targets you LINK, not source lists you copy around. target_link_libraries is the single most important command in CMake: it wires up not just the linker line, but (as you'll see next level) include paths, compile definitions, and more — all flowing along the dependency edge you just declared.",
+  "checks": [
+    {
+      "type": "match",
+      "pattern": "target_link_libraries\\s*\\(\\s*torch\\s+(PRIVATE|PUBLIC)",
+      "label": "torch links ember with an explicit scope keyword",
+      "message": "Use target_link_libraries(torch PRIVATE ember) — always spell out PRIVATE/PUBLIC.",
+      "teach": "The keyword-less signature is legacy; mixing it with keywords in one project is even an error. Modern CMake: always state the scope."
+    },
+    {
+      "type": "target_exists",
+      "name": "ember",
+      "kind": "LIBRARY",
+      "label": "A library target named `ember` exists",
+      "teach": "add_library(ember src/ember.cpp) — without a STATIC/SHARED keyword it follows BUILD_SHARED_LIBS, which is fine."
+    },
+    {
+      "type": "target_links",
+      "target": "torch",
+      "dep": "ember",
+      "label": "`torch` depends on `ember`"
+    },
+    {
+      "type": "run",
+      "target": "torch",
+      "expect": ["Ember glows at 900 degrees"],
+      "label": "`torch` runs with the ember's glow"
+    }
+  ]
+}

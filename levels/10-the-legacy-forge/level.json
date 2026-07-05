@@ -1,0 +1,99 @@
+{
+  "id": "10-the-legacy-forge",
+  "n": 10,
+  "title": "⚔ BOSS: The Legacy Forge",
+  "xp": 250,
+  "teaches": "everything — refactor a real legacy CMakeLists into modern CMake",
+  "story": "You have found it: the old master's original blueprint, the one that brought the forge down. Global flags. Directory-wide includes. file(GLOB) that swallowed a broken experimental gear. link_libraries() spraying dependencies at everything. It doesn't even build. The final trial: raise the stone golem by REWRITING this blueprint in the modern style you've learned.",
+  "goal": "Rewrite CMakeLists.txt from scratch: targets `vault` and `gear` (vault is gear's PRIVATE implementation detail), executable `golem` linking gear. Explicit sources (the experimental gear stays out), per-target include dirs, compile features instead of flag surgery. Every legacy command is forbidden.",
+  "docs": [
+    "Everything from levels 1–9. The libraries live in vault/ and gear/,",
+    "each with include/ + src/. app/main.cpp only includes gear's header.",
+    "gear's implementation uses vault; the golem must never see vault's headers."
+  ],
+  "hints": [
+    "Demolish first: delete every line except the version and project(). Then rebuild target by target: add_library(vault vault/src/power.cpp) with its PUBLIC include, add_library(gear gear/src/gear.cpp) with its PUBLIC include — and NOT gear/src/experimental_gear.cpp, that's the file that killed the old forge.",
+    "Dependencies: gear.cpp includes vault/power.h, but gear/include/gear/gear.h doesn't → target_link_libraries(gear PRIVATE vault). The golem links gear, and only gear.",
+    "main.cpp uses std::println and structured bindings (C++23): target_compile_features(golem PRIVATE cxx_std_23). Checklist of the forbidden dead: file(GLOB), include_directories, link_directories, link_libraries, CMAKE_CXX_FLAGS, set(CMAKE_CXX_STANDARD."
+  ],
+  "lesson": "You just performed the most valuable real-world CMake skill: modernizing a legacy build. The recipe is always the same — one target per component, explicit sources, usage requirements declared ON targets with honest PUBLIC/PRIVATE scopes, requirements instead of raw flags. The Forge of Buildhalla burns again.",
+  "checks": [
+    {
+      "type": "forbid",
+      "pattern": "file\\s*\\(\\s*GLOB",
+      "label": "No file(GLOB)",
+      "message": "The experimental gear is exactly why. List sources explicitly."
+    },
+    {
+      "type": "forbid",
+      "pattern": "(?<!target_)include_directories\\s*\\(",
+      "label": "No global include_directories()",
+      "message": "Per-target: target_include_directories(<lib> PUBLIC <dir>)."
+    },
+    {
+      "type": "forbid",
+      "pattern": "link_directories\\s*\\(",
+      "label": "No link_directories()"
+    },
+    {
+      "type": "forbid",
+      "pattern": "(?<!target_)link_libraries\\s*\\(",
+      "label": "No global link_libraries()",
+      "message": "Declare each edge: target_link_libraries(<who> PRIVATE <what>)."
+    },
+    {
+      "type": "forbid",
+      "pattern": "CMAKE_CXX_FLAGS|set\\s*\\(\\s*CMAKE_CXX_STANDARD",
+      "label": "No global flag/standard surgery",
+      "message": "target_compile_features(golem PRIVATE cxx_std_23)"
+    },
+    {
+      "type": "match",
+      "pattern": "target_compile_features\\s*\\(",
+      "label": "C++ standard declared as a target compile feature"
+    },
+    {
+      "type": "target_exists",
+      "name": "vault",
+      "kind": "LIBRARY",
+      "label": "Library target `vault` exists"
+    },
+    {
+      "type": "target_exists",
+      "name": "gear",
+      "kind": "LIBRARY",
+      "label": "Library target `gear` exists"
+    },
+    {
+      "type": "target_links",
+      "target": "golem",
+      "dep": "gear",
+      "label": "`golem` links `gear`"
+    },
+    {
+      "type": "target_includes",
+      "target": "golem",
+      "needle": "gear/include",
+      "label": "golem inherits gear's public headers"
+    },
+    {
+      "type": "target_not_includes",
+      "target": "golem",
+      "needle": "vault/include",
+      "label": "FINAL INSPECTION: vault stays gear's private secret",
+      "teach": "gear must link vault PRIVATE — vault appears in gear's .cpp, not in gear's public header."
+    },
+    {
+      "type": "std_at_least",
+      "target": "golem",
+      "min": 23,
+      "label": "golem compiles with an explicit C++23 requirement"
+    },
+    {
+      "type": "run",
+      "target": "golem",
+      "expect": ["The golem Grendel awakens with power 84!"],
+      "label": "THE GOLEM AWAKENS"
+    }
+  ]
+}
